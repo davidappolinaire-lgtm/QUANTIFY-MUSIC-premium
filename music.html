@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUANTIFY MUSIC | David Appolinaire Ouraga</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Montserrat:wght@100;300;500;700;900&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #e5d5b0;
+            --bg: #010103;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.15);
+            --neon-gold: rgba(229, 213, 176, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+        body { background: var(--bg); color: white; font-family: 'Montserrat', sans-serif; height: 100vh; overflow: hidden; }
+
+        .ambient-bg { position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, #0d0d1a 0%, #010103 100%); z-index: -1; transition: 1.5s; }
+
+        .header-brand { position: absolute; top: 40px; width: 100%; text-align: center; z-index: 10; }
+        .logo-wrapper { display: inline-flex; flex-direction: column; align-items: center; }
+        .logo-master { font-size: 4rem; color: var(--gold); text-shadow: 0 0 20px var(--neon-gold); margin-bottom: 5px; }
+        .brand-text { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 3rem; letter-spacing: 15px; color: var(--gold); text-transform: uppercase; }
+
+        .nav-hub {
+            position: fixed; left: 40px; top: 50%; transform: translateY(-50%);
+            width: 80px; background: var(--glass); backdrop-filter: blur(40px);
+            border: 1px solid var(--border); border-radius: 40px;
+            display: flex; flex-direction: column; align-items: center; gap: 40px;
+            padding: 40px 0; z-index: 1000;
+        }
+        .nav-icon { color: white; cursor: pointer; transition: 0.3s; opacity: 0.4; font-size: 30px; }
+        .nav-icon:hover, .nav-icon.active { opacity: 1; color: var(--gold); transform: scale(1.1); }
+
+        .side-panel {
+            position: fixed; left: 140px; top: 100px; bottom: 160px; width: 400px;
+            background: var(--glass); backdrop-filter: blur(50px);
+            border: 1px solid var(--border); border-radius: 50px;
+            z-index: 500; display: none; flex-direction: column;
+            animation: panelFade 0.5s ease-out;
+        }
+        @keyframes panelFade { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+        
+        .panel-h { padding: 30px; font-size: 0.8rem; font-weight: 900; letter-spacing: 4px; color: var(--gold); border-bottom: 1px solid var(--border); text-transform: uppercase; }
+        .panel-scroll { flex: 1; overflow-y: auto; padding: 25px; scrollbar-width: none; }
+
+        .main-stage { height: 100vh; display: flex; align-items: center; justify-content: center; padding-left: 80px; }
+        .glass-frame {
+            width: 80%; max-width: 1000px; height: 550px; background: var(--glass); backdrop-filter: blur(25px);
+            border: 1px solid var(--border); border-radius: 60px;
+            position: relative; overflow: hidden; box-shadow: 0 50px 100px rgba(0,0,0,0.8);
+        }
+        .slide {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; opacity: 0; transition: opacity 2s ease-in-out, transform 8s linear;
+            transform: scale(1.1); filter: brightness(0.6);
+        }
+        .slide.active { opacity: 0.8; transform: scale(1); }
+
+        .dock {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 1200px; height: 120px;
+            background: rgba(255,255,255,0.05); backdrop-filter: blur(30px);
+            border: 1px solid var(--border); border-radius: 50px;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 50px; z-index: 1000;
+        }
+
+        .play-master { 
+            width: 80px; height: 80px; background: white; color: black; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s;
+        }
+        .play-master:hover { transform: scale(1.1); box-shadow: 0 0 30px white; }
+
+        input[type=range] { -webkit-appearance: none; background: rgba(255,255,255,0.1); height: 6px; border-radius: 5px; width: 200px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--gold); border-radius: 50%; cursor: pointer; }
+
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.98); backdrop-filter: blur(30px); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px; }
+        .modal-card { width: 100%; max-width: 800px; background: #050507; border: 1px solid var(--border); padding: 60px; border-radius: 60px; border-top: 4px solid var(--gold); }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg" id="master-bg"></div>
+
+    <header class="header-brand">
+        <div class="logo-wrapper">
+            <span class="material-symbols-rounded logo-master">graphic_eq</span>
+            <h1 class="brand-text">Quantify Music</h1>
+        </div>
+    </header>
+
+    <nav class="nav-hub">
+        <span class="material-symbols-rounded nav-icon" id="btn-lib" onclick="togglePanel('panel-lib')">album</span>
+        <span class="material-symbols-rounded nav-icon" onclick="toggleModal(true)">verified_user</span>
+    </nav>
+
+    <div class="side-panel" id="panel-lib">
+        <div class="panel-h">Official Stream List</div>
+        <div class="panel-scroll" id="lib-list"></div>
+    </div>
+
+    <main class="main-stage">
+        <div class="glass-frame" id="visual-engine"></div>
+    </main>
+
+    <footer class="dock">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span style="font-size: 10px; color: var(--gold); letter-spacing: 2px;">VOLUME</span>
+            <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8">
+        </div>
+
+        <div style="display:flex; align-items:center; gap:40px;">
+            <span class="material-symbols-rounded" onclick="skip(-10)" style="cursor:pointer; opacity:0.5;">history</span>
+            <div class="play-master" onclick="togglePlay()">
+                <span class="material-symbols-rounded" id="p-ico" style="font-size:50px">play_arrow</span>
+            </div>
+            <span class="material-symbols-rounded" onclick="skip(10)" style="cursor:pointer; opacity:0.5;">update</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; text-align: right;">
+            <span style="font-size: 10px; color: var(--gold); letter-spacing: 2px;">NEURAL FLOW</span>
+            <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+        </div>
+    </footer>
+
+    <div class="modal" id="modal-info">
+        <div class="modal-card">
+            <h2 style="font-family:'Cormorant Garamond'; font-size:3rem; color:var(--gold); margin-bottom:20px;">David Appolinaire Ouraga</h2>
+            <p style="line-height:1.8; opacity:0.8; margin-bottom:30px;">Architecte d'IA et créateur de Quantify Music. Ce système est une diffusion exclusive sous le contrôle de l'auteur.</p>
+            <button onclick="toggleModal(false)" style="padding:15px 40px; background:var(--gold); border:none; border-radius:20px; cursor:pointer; font-weight:bold;">RETOUR</button>
+        </div>
+    </div>
+
+    <audio id="audio"></audio>
+
+    <script>
+        const audio = document.getElementById('audio');
+        let slideIdx = 0;
+
+        // --- LISTE OFFICIELLE DES CHANSONS (MODIFIE ICI) ---
+        const tracks = [
+            { name: "Symphonie Quantify", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+            { name: "Résonance David", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" }
+        ];
+
+        const images = [
+            "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17",
+            "https://images.unsplash.com/photo-1550745165-9bc0b252726f",
+            "https://images.unsplash.com/photo-1518770660439-4636190af475"
+        ];
+
+        window.onload = () => {
+            renderList();
+            initVisuals();
+        };
+
+        function renderList() {
+            const lib = document.getElementById('lib-list');
+            lib.innerHTML = '';
+            tracks.forEach((t, i) => {
+                const item = document.createElement('div');
+                item.style = "padding:20px; background:rgba(255,255,255,0.03); border-radius:20px; margin-bottom:10px; cursor:pointer; border:1px solid var(--border);";
+                item.innerHTML = `<strong>${t.name}</strong>`;
+                item.onclick = () => playTrack(i);
+                lib.appendChild(item);
+            });
+        }
+
+        function initVisuals() {
+            const engine = document.getElementById('visual-engine');
+            images.forEach((imgUrl, i) => {
+                const img = document.createElement('img');
+                img.src = imgUrl + "?q=80&w=1000";
+                img.className = `slide ${i === 0 ? 'active' : ''}`;
+                engine.appendChild(img);
+            });
+        }
+
+        function playTrack(i) {
+            audio.src = tracks[i].url;
+            audio.play();
+            document.getElementById('p-ico').innerText = 'pause';
+            togglePanel('panel-lib', false);
+        }
+
+        function togglePlay() {
+            if(!audio.src && tracks.length > 0) playTrack(0);
+            else if(audio.paused) { audio.play(); document.getElementById('p-ico').innerText = 'pause'; }
+            else { audio.pause(); document.getElementById('p-ico').innerText = 'play_arrow'; }
+        }
+
+        setInterval(() => {
+            if(!audio.paused) {
+                const slides = document.querySelectorAll('.slide');
+                slides[slideIdx].classList.remove('active');
+                slideIdx = (slideIdx + 1) % slides.length;
+                slides[slideIdx].classList.add('active');
+            }
+        }, 5000);
+
+        function togglePanel(id) {
+            const p = document.getElementById(id);
+            p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function toggleModal(show) {
+            document.getElementById('modal-info').style.display = show ? 'flex' : 'none';
+        }
+
+        document.getElementById('vol').oninput = (e) => audio.volume = e.target.value;
+        document.getElementById('speed').oninput = (e) => audio.playbackRate = e.target.value;
+        function skip(time) { audio.currentTime += time; }
+    </script>
+</body>
+</html>
